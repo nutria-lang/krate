@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="288"
+     viewBox="0 0 360 288" role="img" aria-labelledby="title desc">
+  <title id="title">Krate, the command-line krait</title>
+  <desc id="desc">A smiling blue-and-cream banded snake curls around a golden shipping crate marked with a terminal prompt.</desc>
+
+  <!-- The opaque badge preserves contrast on both GitHub themes. -->
+  <rect x="10" y="10" width="340" height="268" rx="53" fill="#dcefe5" stroke="#31574f" stroke-width="3"/>
+  <circle cx="190" cy="134" r="104" fill="#eaf7ee"/>
+  <ellipse cx="178" cy="240" rx="114" ry="13" fill="#bed9cb"/>
+
+  <!-- Raised neck and back coil, behind the crate. -->
+  <path d="M151 226c52 15 115 9 128-29 13-37-22-58-42-70-13-8-19-20-17-32"
+        fill="none" stroke="#152638" stroke-width="42" stroke-linecap="round"/>
+  <path id="body" d="M151 226c52 15 115 9 128-29 13-37-22-58-42-70-13-8-19-20-17-32"
+        fill="none" stroke="#304967" stroke-width="34" stroke-linecap="round"/>
+  <path d="M151 226c52 15 115 9 128-29 13-37-22-58-42-70-13-8-19-20-17-32"
+        fill="none" stroke="#fae9b9" stroke-width="34" stroke-dasharray="12 22" stroke-dashoffset="14"/>
+
+  <!-- Golden shipping crate with a recessed terminal plate. -->
+  <g stroke="#442c29" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M84 143l48-25h102l-43 25z" fill="#ffd98b"/>
+    <path d="M191 143l43-25v82l-43 25z" fill="#c98243"/>
+    <rect x="84" y="143" width="107" height="82" rx="6" fill="#f2b762"/>
+    <path d="M84 161h107m-107 48h107m0-48l43-25m-43 73l43-25" fill="none"/>
+  </g>
+  <path d="M103 135l40-17m2 22l42-22" stroke="#b87339" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M203 161l20-12v32l-20 12z" fill="#ffcf78" opacity=".7"/>
+  <rect x="105" y="169" width="65" height="32" rx="5" fill="#22374e"/>
+  <path d="M118 177l9 8-9 8m17-1h13" fill="none" stroke="#fff1c6" stroke-width="3.7"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="94" cy="152" r="2.4" fill="#815033"/>
+  <circle cx="181" cy="152" r="2.4" fill="#815033"/>
+
+  <!-- The foreground tail tapers naturally, with bands held inside its outline. -->
+  <defs>
+    <path id="tail" d="M167 215c-23-4-45 2-65 6-17 4-34 4-48-4 11 19 36 29 61 29 21 0 30-8 51-6 17 0 23-20 1-25z"/>
+    <clipPath id="tail-clip"><use href="#tail"/></clipPath>
+  </defs>
+  <use href="#tail" fill="#304967"/>
+  <g clip-path="url(#tail-clip)" fill="none" stroke="#fae9b9" stroke-width="11">
+    <path d="M78 216l-1 33m32-36l3 36m25-39l7 34m18-34l7 30"/>
+  </g>
+  <use href="#tail" fill="none" stroke="#152638" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- Rounded, expressive head; the snout points toward the reader. -->
+  <path d="M197 100c-7-12-4-29 6-41 12-15 32-19 48-10 12 7 15 18 25 23
+           10 5 14 12 11 22-4 14-20 20-36 20h-19c-16 0-29-3-35-14z"
+        fill="#405d7d" stroke="#152638" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M247 90c10-6 24-9 39-6 2 3 2 7 0 12-5 12-20 18-35 18h-19
+           c-11 0-21-1-27-5 15 1 31-11 42-19z"
+        fill="#fae9b9" stroke="#152638" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M204 76c3-9 9-15 19-18" stroke="#87aec4" stroke-width="3.5"
+        fill="none" stroke-linecap="round"/>
+  <ellipse cx="234" cy="74" rx="10" ry="12" fill="#fff8dd" stroke="#152638" stroke-width="2.5"/>
+  <ellipse cx="237" cy="75" rx="4.4" ry="7.4" fill="#152638"/>
+  <circle cx="238" cy="72" r="1.7" fill="#fff"/>
+  <circle cx="275" cy="90" r="2" fill="#152638"/>
+  <path d="M252 100q7 5 14 0" fill="none" stroke="#442c29" stroke-width="2.7" stroke-linecap="round"/>
+</svg>
