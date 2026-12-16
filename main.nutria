@@ -1,0 +1,54 @@
+pkg main
+
+import (
+    krate
+    os/cli
+    enc/json
+    io/text
+)
+
+fun Audit() {
+    let scan = krate.Command {
+        name: "scan", summary: "Plan a scan for one or more paths.",
+        flags: [
+            krate.StringFlag("format", "f", "Output format.").WithDefault("text"),
+            krate.IntFlag("limit", "l", "Maximum findings.").WithDefault(0),
+            krate.SwitchFlag("verbose", "v", "Include verbose details.")
+        ],
+        positions: [krate.Positional { name: "FILE", summary: "Paths to scan.", required: true, rest: true }]
+    }
+    let explain = krate.Command {
+        name: "explain", summary: "Identify a rule to explain.", flags: [],
+        positions: [krate.Positional { name: "RULE", summary: "Rule identifier.", required: true, rest: false }]
+    }
+    ret krate.Group("audit", "A CLI example; it does not read or scan the files.", [scan, explain])
+}
+
+fun Main() {
+    let out = krate.Parse(Audit(), cli.Args())
+    match out.kind {
+        case krate.OutcomeKind.Help { Println(out.help) }
+        case krate.OutcomeKind.UsageError { cli.Fail(out.code + ": " + out.message) }
+        case krate.OutcomeKind.Parsed { dispatch(out.invocation) }
+        else { cli.Fail("unexpected parse outcome") }
+    }
+}
+
+// Application decisions are outside the parser.
+fun dispatch(invocation) {
+    match invocation.command {
+        case "scan" {
+            let values = invocation.values
+            let files = invocation.arguments["FILE"]
+            match values["format"] {
+                case "json" {
+                    Println(json.Dumps({"files": files, "limit": values["limit"], "verbose": values["verbose"]}))
+                }
+                case "text" { Println("Scan plan:", text.Join(files, ", ")) }
+                else { cli.Fail("format must be text or json") }
+            }
+        }
+        case "explain" { Println("Rule:", invocation.arguments["RULE"]) }
+        else { cli.Fail("unrecognized command") }
+    }
+}
