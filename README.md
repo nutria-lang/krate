@@ -1,5 +1,9 @@
 # Krate
 
+<p align="center">
+  <img src="assets/krate-mascot.svg" width="224" height="179" alt="A smiling banded snake curled around a crate with a terminal prompt">
+</p>
+
 Krate is a CLI parsing library written in Nutria. Give it a command spec and an
 argument list. It returns parsed data, generated help, or a structured usage
 error. It never reads configuration, writes output, exits, or invokes a handler.
