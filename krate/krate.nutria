@@ -1,0 +1,393 @@
+pkg krate
+
+import (
+    collections/dict
+    collections/list
+    io/text
+    regex
+    strconv
+)
+
+enum FlagKind { StringValue, IntValue, Switch }
+enum OutcomeKind { Parsed, Help, UsageError }
+
+rec Flag { name: String, short: String, summary: String, kind: FlagKind, required: Bool, fallback }
+rec Positional { name: String, summary: String, required: Bool, rest: Bool }
+rec Command { name: String, summary: String, flags: List, positions: List }
+rec App { name: String, summary: String, root, commands: List }
+rec Invocation { command: String, values: Dict, supplied: Dict, arguments: Dict }
+rec Outcome { kind: OutcomeKind, invocation, help: String, code: String, index: Int, message: String }
+
+fun Single(root) {
+    ret App { name: root.name, summary: root.summary, root: root, commands: [] }
+}
+
+fun Group(name: String, summary: String, commands: List) {
+    ret App { name: name, summary: summary, root: null, commands: commands }
+}
+
+fun StringFlag(name: String, short: String, summary: String) {
+    ret Flag { name: name, short: short, summary: summary, kind: FlagKind.StringValue, required: false, fallback: null }
+}
+
+fun IntFlag(name: String, short: String, summary: String) {
+    ret Flag { name: name, short: short, summary: summary, kind: FlagKind.IntValue, required: false, fallback: null }
+}
+
+fun SwitchFlag(name: String, short: String, summary: String) {
+    ret Flag { name: name, short: short, summary: summary, kind: FlagKind.Switch, required: false, fallback: null }
+}
+
+Flag::WithDefault(self, value) {
+    ret Flag { name: self.name, short: self.short, summary: self.summary, kind: self.kind, required: self.required, fallback: value }
+}
+
+Flag::Required(self) {
+    ret Flag { name: self.name, short: self.short, summary: self.summary, kind: self.kind, required: true, fallback: self.fallback }
+}
+
+fun failure(code: String, index: Int, message: String) {
+    ret Outcome { kind: OutcomeKind.UsageError, invocation: null, help: "", code: code, index: index, message: message }
+}
+
+fun helpOutcome(help: String) {
+    ret Outcome { kind: OutcomeKind.Help, invocation: null, help: help, code: "", index: -1, message: "" }
+}
+
+fun parsed(invocation) {
+    ret Outcome { kind: OutcomeKind.Parsed, invocation: invocation, help: "", code: "", index: -1, message: "" }
+}
+
+fun validName(name: String) Bool {
+    if Len(name) == 0 || Len(name) > 48 {
+        ret false
+    }
+    let first = true
+    for ch := name {
+        let letter = ch >= "a" && ch <= "z"
+        if !letter && (first || (ch != "-" && (ch < "0" || ch > "9"))) {
+            ret false
+        }
+        first = false
+    }
+    ret true
+}
+
+fun validDefault(flag) Bool {
+    let v = flag.fallback
+    if v == null {
+        ret true
+    }
+    match v {
+        case String(_) { ret flag.kind == FlagKind.StringValue }
+        case Int(_) { ret flag.kind == FlagKind.IntValue }
+        case Bool(_) { ret flag.kind == FlagKind.Switch }
+        else { ret false }
+    }
+}
+
+// Compile the command's spellings into one lookup, not a scan of flags per token.
+fun prepare(command) Tuple {
+    if !validName(command.name) || Len(command.flags) > 48 || Len(command.positions) > 32 {
+        ret ("invalid command name or too many flags or positional slots", {})
+    }
+    let names = {}
+    for flag := command.flags {
+        if !validName(flag.name) || flag.name == "help" || flag.short == "h" ||
+        (flag.short != "" && (Len(flag.short) != 1 || !validName(flag.short))) {
+            ret ("invalid or reserved flag name: " + flag.name, {})
+        }
+        let longName = "--" + flag.name
+        let shortName = "-" + flag.short
+        if dict.Get(names, longName, null) != null ||
+        (flag.short != "" && dict.Get(names, shortName, null) != null) {
+            ret ("duplicate flag spelling for " + longName, {})
+        }
+        if !validDefault(flag) || (flag.required && flag.fallback != null) {
+            ret ("invalid default for " + longName, {})
+        }
+        names[longName] = flag
+        if flag.short != "" {
+            names[shortName] = flag
+        }
+    }
+
+    let positions = {}
+    let optionalSeen = false
+    for i, slot := command.positions {
+        if slot.name == "" || dict.Get(positions, slot.name, false) {
+            ret ("empty or duplicate positional name: " + slot.name, {})
+        }
+        if (slot.required && optionalSeen) || (slot.rest && i != Len(command.positions) - 1) {
+            ret ("required slots must precede optional slots; rest must be last", {})
+        }
+        positions[slot.name] = true
+        optionalSeen = optionalSeen || !slot.required
+    }
+    ret ("", names)
+}
+
+fun Parse(app, argv: List) {
+    if !validName(app.name) {
+        ret failure("invalid_spec", -1, "invalid application name")
+    }
+    if Len(argv) > 1024 {
+        ret failure("invalid_input", -1, "more than 1,024 arguments")
+    }
+    if app.root != null {
+        if Len(app.commands) != 0 || app.root.name != app.name {
+            ret failure("invalid_spec", -1, "a standalone app must have one matching root and no subcommands")
+        }
+        let (problem, flags) = prepare(app.root)
+        if problem != "" {
+            ret failure("invalid_spec", -1, problem)
+        }
+        ret parseCommand(app.name, app.root, flags, argv, 0)
+    }
+
+    if Len(app.commands) == 0 || Len(app.commands) > 32 {
+        ret failure("invalid_spec", -1, "a command group needs 1 through 32 commands")
+    }
+    let commands = {}
+    for command := app.commands {
+        if !validName(command.name) || dict.Get(commands, command.name, null) != null {
+            ret failure("invalid_spec", -1, "invalid or duplicate command name: " + command.name)
+        }
+        commands[command.name] = command
+    }
+
+    if Len(argv) == 0 {
+        ret failure("missing_command", -1, "choose a command (see --help)")
+    }
+    let name = argv[0]
+    if name == "--help" || name == "-h" {
+        if Len(argv) > 1 {
+            ret failure("unexpected_argument", 1, "root help takes no additional arguments")
+        }
+        ret helpOutcome(groupHelp(app))
+    }
+    let command = dict.Get(commands, name, null)
+    if command == null {
+        ret failure("unknown_command", 0, "unknown command: " + name)
+    }
+    let (problem, flags) = prepare(command)
+    if problem != "" {
+        ret failure("invalid_spec", -1, problem)
+    }
+    ret parseCommand(app.name + " " + command.name, command, flags, argv, 1)
+}
+
+fun flagLike(value: String) Bool {
+    ret value != "-" && text.HasPrefix(value, "-")
+}
+
+fun parseCommand(path: String, command, flags: Dict, argv: List, start: Int) {
+    let values = {}
+    let supplied = {}
+    let raw = []
+    let limit = Len(command.positions)
+    if limit > 0 && command.positions[limit - 1].rest {
+        limit = Len(argv)
+    }
+    let firstExcess = -1
+    let help = false
+    let options = true
+    let inline = null
+    let i = start
+    for i < Len(argv) {
+        let at = i
+        let arg = argv[i]
+        i += 1
+        if !options || !flagLike(arg) {
+            // Keep only the first excess position, without boxing all argv indices.
+            if Len(raw) < limit {
+                list.Append(raw, arg)
+            } else {
+                if firstExcess < 0 {
+                    firstExcess = at
+                }
+            }
+            continue
+        }
+        if arg == "--" {
+            options = false
+            continue
+        }
+        if arg == "--help" || arg == "-h" {
+            if help {
+                ret failure("duplicate_flag", at, "help flag repeated")
+            }
+            help = true
+            continue
+        }
+
+        let spelling = arg
+        let value = ""
+        let attached = false
+        if text.HasPrefix(arg, "--") && text.Contains(arg, "=") {
+            if inline == null {
+                inline = regex.Compile("(?s)^([^=]+)=(.*)$")
+            }
+            let hit = regex.FindFirst(inline, arg)
+            spelling = hit["groups"][0]["text"]
+            value = hit["groups"][1]["text"]
+            attached = true
+        }
+        let flag = dict.Get(flags, spelling, null)
+        if flag == null {
+            ret failure("unknown_flag", at, "unknown flag: " + spelling)
+        }
+        if dict.Get(supplied, flag.name, false) {
+            ret failure("duplicate_flag", at, "flag repeated: --" + flag.name)
+        }
+        supplied[flag.name] = true
+
+        if flag.kind == FlagKind.Switch {
+            if attached {
+                ret failure("unexpected_value", at, "switch takes no value: " + spelling)
+            }
+            values[flag.name] = true
+            continue
+        }
+        let valueAt = at
+        if !attached {
+            if i == Len(argv) || argv[i] == "--" {
+                ret failure("missing_value", at, "flag needs a value: " + spelling)
+            }
+            value = argv[i]
+            if flagLike(value) && !(flag.kind == FlagKind.IntValue && Len(value) > 1 && value[1] >= "0" && value[1] <= "9") {
+                ret failure("missing_value", at, "flag needs a value: " + spelling)
+            }
+            valueAt = i
+            i += 1
+        }
+        if flag.kind == FlagKind.StringValue {
+            values[flag.name] = value
+        } else {
+            match strconv.TryParseInt(value) {
+                ok(number) { values[flag.name] = number }
+                err(code, _) { ret failure(code, valueAt, "expected a decimal Int for " + spelling) }
+            }
+        }
+    }
+
+    if firstExcess >= 0 {
+        ret failure("unexpected_argument", firstExcess, "too many positional arguments")
+    }
+    let (positionProblem, arguments) = positionals(command.positions, raw, help)
+    if positionProblem != null {
+        ret positionProblem
+    }
+    if help {
+        ret helpOutcome(commandHelp(path, command))
+    }
+    for flag := command.flags {
+        if !dict.Get(supplied, flag.name, false) {
+            if flag.required {
+                ret failure("missing_flag", -1, "required flag: --" + flag.name)
+            }
+            if flag.kind == FlagKind.Switch && flag.fallback == null {
+                values[flag.name] = false
+            } else {
+                values[flag.name] = flag.fallback
+            }
+        }
+    }
+    ret parsed(Invocation { command: command.name, values: values, supplied: supplied, arguments: arguments })
+}
+
+fun positionals(slots: List, raw: List, help: Bool) Tuple {
+    let values = {}
+    let i = 0
+    for slot := slots {
+        if slot.rest {
+            // A rest-only command can return the collected list as-is.
+            let rest = raw
+            if i > 0 {
+                rest = []
+                for n := i..<Len(raw) {
+                    list.Append(rest, raw[n])
+                }
+            }
+            if slot.required && Len(rest) == 0 && !help {
+                ret (failure("missing_argument", -1, "required argument: " + slot.name), {})
+            }
+            values[slot.name] = rest
+            i = Len(raw)
+            continue
+        }
+        if i < Len(raw) {
+            values[slot.name] = raw[i]
+            i += 1
+            continue
+        }
+        if slot.required && !help {
+            ret (failure("missing_argument", -1, "required argument: " + slot.name), {})
+        }
+        values[slot.name] = null
+    }
+    ret (null, values)
+}
+
+fun groupHelp(app) String {
+    let lines = ["Usage: " + app.name + " <command> [args]", "", app.summary, "", "Commands:"]
+    for command := app.commands {
+        list.Append(lines, "  " + command.name + "  " + command.summary)
+    }
+    list.Append(lines, "")
+    list.Append(lines, "Flags:")
+    list.Append(lines, "  -h, --help  Show help")
+    ret text.Join(lines, "\n")
+}
+
+fun commandHelp(path: String, command) String {
+    let usage = ["Usage: " + path, "[flags]"]
+    let arguments = []
+    for slot := command.positions {
+        let label = slot.name
+        if slot.rest {
+            label = label + "..."
+        }
+        if !slot.required {
+            label = "[" + label + "]"
+        }
+        list.Append(usage, label)
+        list.Append(arguments, "  " + label + "  " + slot.summary)
+    }
+    let lines = [text.Join(usage, " "), "", command.summary]
+    if Len(arguments) > 0 {
+        list.Append(lines, "")
+        list.Append(lines, "Arguments:")
+        for argument := arguments {
+            list.Append(lines, argument)
+        }
+    }
+    list.Append(lines, "")
+    list.Append(lines, "Flags:")
+    list.Append(lines, "  -h, --help  Show help")
+    for flag := command.flags {
+        let label = "--" + flag.name
+        if flag.short != "" {
+            label = "-" + flag.short + ", " + label
+        }
+        if flag.kind == FlagKind.StringValue {
+            label = label + " <string>"
+        }
+        if flag.kind == FlagKind.IntValue {
+            label = label + " <int>"
+        }
+        let detail = flag.summary
+        if flag.required {
+            detail = detail + " (required)"
+        } else {
+            if flag.fallback != null && flag.kind != FlagKind.Switch {
+                detail = detail + text.Format(" (default: {})", flag.fallback)
+            }
+            if flag.kind == FlagKind.Switch && flag.fallback == true {
+                detail = detail + " (default: true)"
+            }
+        }
+        list.Append(lines, "  " + label + "  " + detail)
+    }
+    ret text.Join(lines, "\n")
+}
