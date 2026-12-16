@@ -1,0 +1,34 @@
+pkg main
+
+import (
+    krate
+    os/cli
+)
+
+fun Main() {
+    let app = krate.Single(krate.Command {
+        name: "greet",
+        summary: "Say hello to someone.",
+        flags: [krate.SwitchFlag("loud", "l", "Use uppercase.")],
+        positions: [
+            krate.Positional {
+                name: "NAME", summary: "Who to greet.",
+                required: true, rest: false
+            }
+        ]
+    })
+    let parsed = krate.Parse(app, cli.Args())
+    match parsed.kind {
+        case krate.OutcomeKind.Help { Println(parsed.help) }
+        case krate.OutcomeKind.UsageError { cli.Fail(parsed.code + ": " + parsed.message) }
+        case krate.OutcomeKind.Parsed {
+            let name = parsed.invocation.arguments["NAME"]
+            if parsed.invocation.values["loud"] {
+                Println("HELLO,", name)
+            } else {
+                Println("Hello,", name)
+            }
+        }
+        else { cli.Fail("unexpected parser outcome") }
+    }
+}
