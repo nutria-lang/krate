@@ -15,6 +15,24 @@ fun expect(argv: List, code: String, index: Int) {
     test.Equal(out.invocation, null)
 }
 
+test "flag helpers update only the requested fields" {
+    let base = krate.IntFlag("limit", "l", "Maximum lines.")
+    let withDefault = base.WithDefault(10)
+    let required = base.Required()
+    test.Equal(base.required, false)
+    test.Equal(base.fallback, null)
+    let expectedDefault = krate.Flag {
+        name: "limit", short: "l", summary: "Maximum lines.",
+        kind: krate.FlagKind.IntValue, required: false, fallback: 10
+    }
+    let expectedRequired = krate.Flag {
+        name: "limit", short: "l", summary: "Maximum lines.",
+        kind: krate.FlagKind.IntValue, required: true, fallback: null
+    }
+    test.Equal(withDefault == expectedDefault, true)
+    test.Equal(required == expectedRequired, true)
+}
+
 test "interspersed flags and positional order" {
     let out = krate.Parse(Audit(), ["scan", "a.yml", "--format", "json", "b.yml", "-l", "-2", "-v"])
     test.Equal(out.kind == krate.OutcomeKind.Parsed, true)

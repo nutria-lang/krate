@@ -10,7 +10,8 @@ error. It never reads configuration, writes output, exits, or invokes a handler.
 
 ## Try it
 
-Requires [Nutria v0.34.3](https://github.com/nutria-lang/nutriac/releases/tag/v0.34.3).
+Requires [Nutria v0.35.0](https://github.com/nutria-lang/nutriac/releases/tag/v0.35.0)
+or later (the flag helpers use record updates).
 From this checkout:
 
 ~~~sh

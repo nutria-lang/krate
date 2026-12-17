@@ -39,11 +39,11 @@ fun SwitchFlag(name: String, short: String, summary: String) {
 }
 
 Flag::WithDefault(self, value) {
-    ret Flag { name: self.name, short: self.short, summary: self.summary, kind: self.kind, required: self.required, fallback: value }
+    ret Flag { ...self, fallback: value }
 }
 
 Flag::Required(self) {
-    ret Flag { name: self.name, short: self.short, summary: self.summary, kind: self.kind, required: true, fallback: self.fallback }
+    ret Flag { ...self, required: true }
 }
 
 fun failure(code: String, index: Int, message: String) {
