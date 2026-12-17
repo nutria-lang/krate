@@ -15,6 +15,24 @@ fun expect(argv: List, code: String, index: Int) {
     test.Equal(out.invocation, null)
 }
 
+test "flag helpers update only the requested fields" {
+    let base = krate.IntFlag("limit", "l", "Maximum lines.")
+    let withDefault = base.WithDefault(10)
+    let required = base.Required()
+    test.Equal(base.required, false)
+    test.Equal(base.fallback, null)
+    let expectedDefault = krate.Flag {
+        name: "limit", short: "l", summary: "Maximum lines.",
+        kind: krate.FlagKind.IntValue, required: false, fallback: 10
+    }
+    let expectedRequired = krate.Flag {
+        name: "limit", short: "l", summary: "Maximum lines.",
+        kind: krate.FlagKind.IntValue, required: true, fallback: null
+    }
+    test.Equal(withDefault == expectedDefault, true)
+    test.Equal(required == expectedRequired, true)
+}
+
 test "interspersed flags and positional order" {
     let out = krate.Parse(Audit(), ["scan", "a.yml", "--format", "json", "b.yml", "-l", "-2", "-v"])
     test.Equal(out.kind == krate.OutcomeKind.Parsed, true)
@@ -169,6 +187,25 @@ test "fixed slots and trailing rest keep order and isolate empty rest" {
     test.Equal(out.invocation.arguments["REST"][0], "two")
     test.Equal(out.invocation.arguments["REST"][1], "-three")
     test.Equal(Len(krate.Parse(app, ["one"]).invocation.arguments["REST"]), 0)
+}
+
+test "token errors precede surplus arguments and missing inputs" {
+    let slot = krate.Positional { name: "FILE", summary: "", required: true, rest: false }
+    let app = standalone([krate.IntFlag("limit", "l", "").Required()], [slot])
+    let unknown = krate.Parse(app, ["first", "extra", "--typo"])
+    test.Equal(unknown.code, "unknown_flag")
+    test.Equal(unknown.index, 2)
+    let badInteger = krate.Parse(app, ["first", "extra", "--limit", "nope", "--help"])
+    test.Equal(badInteger.code, "invalid_integer")
+    test.Equal(badInteger.index, 3)
+    let excess = krate.Parse(app, ["first", "--help", "extra"])
+    test.Equal(excess.code, "unexpected_argument")
+    test.Equal(excess.index, 2)
+    let missing = krate.Parse(app, [])
+    test.Equal(missing.code, "missing_argument")
+    test.Equal(missing.index, -1)
+    test.Equal(krate.Parse(app, ["first"]).code, "missing_flag")
+    test.Equal(krate.Parse(app, ["--help"]).kind == krate.OutcomeKind.Help, true)
 }
 
 test "unexpected argument reports its original index after flags" {

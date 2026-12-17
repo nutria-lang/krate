@@ -8,9 +8,12 @@ Krate is a CLI parsing library written in Nutria. Give it a command spec and an
 argument list. It returns parsed data, generated help, or a structured usage
 error. It never reads configuration, writes output, exits, or invokes a handler.
 
+[Krate documentation](https://nutria-lang.github.io/krate/)
+
 ## Try it
 
-Requires [Nutria v0.34.3](https://github.com/nutria-lang/nutriac/releases/tag/v0.34.3).
+Requires [Nutria v0.35.0](https://github.com/nutria-lang/nutriac/releases/tag/v0.35.0)
+or later (the flag helpers use record updates).
 From this checkout:
 
 ~~~sh
@@ -63,7 +66,8 @@ Pass only the caller's arguments, not the executable or script name.
   ones. The final slot can instead collect a list of remaining strings.
   If that slot is required, it needs at least one value.
 - `-h` and `--help` skip missing required inputs, not malformed supplied
-  inputs. A group has only these two root flags. Its command names and
+  inputs. Help does not run handlers or apply application-specific validation.
+  A group has only these two root flags. Its command names and
   the selected command's schema are validated before dispatch; testing
   each command via `--help` also checks its declaration.
 - The library assumes command records in the spec and Strings in argv.
