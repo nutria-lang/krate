@@ -11,31 +11,96 @@ import (
 enum FlagKind { StringValue, IntValue, Switch }
 enum OutcomeKind { Parsed, Help, UsageError }
 
-rec Flag { name: String, short: String, summary: String, kind: FlagKind, required: Bool, fallback }
-rec Positional { name: String, summary: String, required: Bool, rest: Bool }
-rec Command { name: String, summary: String, flags: List, positions: List }
-rec App { name: String, summary: String, root, commands: List }
-rec Invocation { command: String, values: Dict, supplied: Dict, arguments: Dict }
-rec Outcome { kind: OutcomeKind, invocation, help: String, code: String, index: Int, message: String }
+rec Flag {
+    name: String,
+    short: String,
+    summary: String,
+    kind: FlagKind,
+    required: Bool,
+    fallback
+}
+rec Positional {
+    name: String,
+    summary: String,
+    required: Bool,
+    rest: Bool
+}
+rec Command {
+    name: String,
+    summary: String,
+    flags: List,
+    positions: List
+}
+rec App {
+    name: String,
+    summary: String,
+    root,
+    commands: List
+}
+rec Invocation {
+    command: String,
+    values: Dict,
+    supplied: Dict,
+    arguments: Dict
+}
+rec Outcome {
+    kind: OutcomeKind,
+    invocation,
+    help: String,
+    code: String,
+    index: Int,
+    message: String
+}
 
 fun Single(root) {
-    ret App { name: root.name, summary: root.summary, root: root, commands: [] }
+    ret App {
+        name: root.name,
+        summary: root.summary,
+        root: root,
+        commands: []
+    }
 }
 
 fun Group(name: String, summary: String, commands: List) {
-    ret App { name: name, summary: summary, root: null, commands: commands }
+    ret App {
+        name: name,
+        summary: summary,
+        root: null,
+        commands: commands
+    }
 }
 
 fun StringFlag(name: String, short: String, summary: String) {
-    ret Flag { name: name, short: short, summary: summary, kind: FlagKind.StringValue, required: false, fallback: null }
+    ret Flag {
+        name: name,
+        short: short,
+        summary: summary,
+        kind: FlagKind.StringValue,
+        required: false,
+        fallback: null
+    }
 }
 
 fun IntFlag(name: String, short: String, summary: String) {
-    ret Flag { name: name, short: short, summary: summary, kind: FlagKind.IntValue, required: false, fallback: null }
+    ret Flag {
+        name: name,
+        short: short,
+        summary: summary,
+        kind: FlagKind.IntValue,
+        required: false,
+        fallback: null
+    }
 }
 
 fun SwitchFlag(name: String, short: String, summary: String) {
-    ret Flag { name: name, short: short, summary: summary, kind: FlagKind.Switch, required: false, fallback: null }
+    ret Flag {
+        name: name,
+        short: short,
+        summary: summary,
+        kind: FlagKind.Switch,
+        required: false,
+        fallback: null
+    }
 }
 
 Flag::WithDefault(self, value) {
@@ -47,15 +112,36 @@ Flag::Required(self) {
 }
 
 fun failure(code: String, index: Int, message: String) {
-    ret Outcome { kind: OutcomeKind.UsageError, invocation: null, help: "", code: code, index: index, message: message }
+    ret Outcome {
+        kind: OutcomeKind.UsageError,
+        invocation: null,
+        help: "",
+        code: code,
+        index: index,
+        message: message
+    }
 }
 
 fun helpOutcome(help: String) {
-    ret Outcome { kind: OutcomeKind.Help, invocation: null, help: help, code: "", index: -1, message: "" }
+    ret Outcome {
+        kind: OutcomeKind.Help,
+        invocation: null,
+        help: help,
+        code: "",
+        index: -1,
+        message: ""
+    }
 }
 
 fun parsed(invocation) {
-    ret Outcome { kind: OutcomeKind.Parsed, invocation: invocation, help: "", code: "", index: -1, message: "" }
+    ret Outcome {
+        kind: OutcomeKind.Parsed,
+        invocation: invocation,
+        help: "",
+        code: "",
+        index: -1,
+        message: ""
+    }
 }
 
 fun validName(name: String) Bool {
@@ -255,7 +341,12 @@ fun parseCommand(path: String, command, flags: Dict, argv: List, start: Int) {
                 ret failure("missing_value", at, "flag needs a value: " + spelling)
             }
             value = argv[i]
-            if flagLike(value) && !(flag.kind == FlagKind.IntValue && Len(value) > 1 && value[1] >= "0" && value[1] <= "9") {
+            if flagLike(value) && !(
+                flag.kind == FlagKind.IntValue &&
+                Len(value) > 1 &&
+                value[1] >= "0" &&
+                value[1] <= "9"
+            ) {
                 ret failure("missing_value", at, "flag needs a value: " + spelling)
             }
             valueAt = i
@@ -298,7 +389,12 @@ fun finishCommand(path: String, command, values: Dict, supplied: Dict, raw: List
             }
         }
     }
-    ret parsed(Invocation { command: command.name, values: values, supplied: supplied, arguments: arguments })
+    ret parsed(Invocation {
+            command: command.name,
+            values: values,
+            supplied: supplied,
+            arguments: arguments
+    })
 }
 
 fun positionals(slots: List, raw: List, help: Bool) Tuple {
@@ -332,7 +428,13 @@ fun positionals(slots: List, raw: List, help: Bool) Tuple {
 }
 
 fun groupHelp(app) String {
-    let lines = ["Usage: " + app.name + " <command> [args]", "", app.summary, "", "Commands:"]
+    let lines = [
+        "Usage: " + app.name + " <command> [args]",
+        "",
+        app.summary,
+        "",
+        "Commands:"
+    ]
     for command := app.commands {
         list.Append(lines, "  " + command.name + "  " + command.summary)
     }

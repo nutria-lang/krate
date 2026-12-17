@@ -15,11 +15,21 @@ fun Audit() {
             krate.IntFlag("limit", "l", "Maximum findings.").WithDefault(0),
             krate.SwitchFlag("verbose", "v", "Include verbose details.")
         ],
-        positions: [krate.Positional { name: "FILE", summary: "Paths to scan.", required: true, rest: true }]
+        positions: [krate.Positional {
+                name: "FILE",
+                summary: "Paths to scan.",
+                required: true,
+                rest: true
+        }]
     }
     let explain = krate.Command {
         name: "explain", summary: "Identify a rule to explain.", flags: [],
-        positions: [krate.Positional { name: "RULE", summary: "Rule identifier.", required: true, rest: false }]
+        positions: [krate.Positional {
+                name: "RULE",
+                summary: "Rule identifier.",
+                required: true,
+                rest: false
+        }]
     }
     ret krate.Group("audit", "A CLI example; it does not read or scan the files.", [scan, explain])
 }

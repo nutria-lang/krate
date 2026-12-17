@@ -34,7 +34,16 @@ test "flag helpers update only the requested fields" {
 }
 
 test "interspersed flags and positional order" {
-    let out = krate.Parse(Audit(), ["scan", "a.yml", "--format", "json", "b.yml", "-l", "-2", "-v"])
+    let out = krate.Parse(Audit(), [
+            "scan",
+            "a.yml",
+            "--format",
+            "json",
+            "b.yml",
+            "-l",
+            "-2",
+            "-v"
+    ])
     test.Equal(out.kind == krate.OutcomeKind.Parsed, true)
     test.Equal(out.invocation.command, "scan")
     test.Equal(out.invocation.values["format"], "json")
@@ -70,7 +79,13 @@ test "explicit zero is distinct from the default zero" {
 }
 
 test "duplicate aliases including help fail" {
-    expect(["scan", "-l", "1", "--limit=2", "x"], "duplicate_flag", 3)
+    expect([
+            "scan",
+            "-l",
+            "1",
+            "--limit=2",
+            "x"
+        ], "duplicate_flag", 3)
     expect(["scan", "-v", "--verbose", "x"], "duplicate_flag", 2)
     expect(["scan", "-h", "--help"], "duplicate_flag", 2)
 }
@@ -90,7 +105,14 @@ test "unknown and invalid syntax is not reinterpreted" {
 }
 
 test "separator keeps subsequent values literal" {
-    let out = krate.Parse(Audit(), ["scan", "-", "--", "--help", "-v", "--"])
+    let out = krate.Parse(Audit(), [
+            "scan",
+            "-",
+            "--",
+            "--help",
+            "-v",
+            "--"
+    ])
     let files = out.invocation.arguments["FILE"]
     test.Equal(Len(files), 4)
     test.Equal(files[0], "-")
@@ -122,12 +144,22 @@ test "required positional and rest validation" {
 }
 
 fun standalone(flags: List, positions: List) {
-    ret krate.Single(krate.Command { name: "standalone", summary: "test", flags: flags, positions: positions })
+    ret krate.Single(krate.Command {
+            name: "standalone",
+            summary: "test",
+            flags: flags,
+            positions: positions
+    })
 }
 
 test "required flag, optional positional, and standalone invocation" {
     let flag = krate.StringFlag("output", "o", "Destination.").Required()
-    let slot = krate.Positional { name: "FILE", summary: "input", required: false, rest: false }
+    let slot = krate.Positional {
+        name: "FILE",
+        summary: "input",
+        required: false,
+        rest: false
+    }
     let app = standalone([flag], [slot])
     let miss = krate.Parse(app, [])
     test.Equal(miss.code, "missing_flag")
@@ -143,9 +175,24 @@ test "reject invalid schemas before parsing selected command tokens" {
     let a = krate.StringFlag("alpha", "a", "")
     let b = krate.IntFlag("beta", "a", "")
     let c = krate.IntFlag("beta", "b", "").WithDefault("wrong")
-    let optional = krate.Positional { name: "FIRST", summary: "", required: false, rest: false }
-    let required = krate.Positional { name: "SECOND", summary: "", required: true, rest: false }
-    let rest = krate.Positional { name: "REST", summary: "", required: true, rest: true }
+    let optional = krate.Positional {
+        name: "FIRST",
+        summary: "",
+        required: false,
+        rest: false
+    }
+    let required = krate.Positional {
+        name: "SECOND",
+        summary: "",
+        required: true,
+        rest: false
+    }
+    let rest = krate.Positional {
+        name: "REST",
+        summary: "",
+        required: true,
+        rest: true
+    }
     test.Equal(krate.Parse(standalone([a, b], []), ["--help"]).code, "invalid_spec")
     test.Equal(krate.Parse(standalone([c], []), []).code, "invalid_spec")
     test.Equal(krate.Parse(standalone([krate.SwitchFlag("help", "", "")], []), []).code, "invalid_spec")
@@ -178,10 +225,26 @@ test "required switch and explicit true default" {
 }
 
 test "fixed slots and trailing rest keep order and isolate empty rest" {
-    let first = krate.Positional { name: "FIRST", summary: "", required: true, rest: false }
-    let rest = krate.Positional { name: "REST", summary: "", required: false, rest: true }
+    let first = krate.Positional {
+        name: "FIRST",
+        summary: "",
+        required: true,
+        rest: false
+    }
+    let rest = krate.Positional {
+        name: "REST",
+        summary: "",
+        required: false,
+        rest: true
+    }
     let app = standalone([krate.SwitchFlag("verbose", "v", "")], [first, rest])
-    let out = krate.Parse(app, ["one", "-v", "two", "--", "-three"])
+    let out = krate.Parse(app, [
+            "one",
+            "-v",
+            "two",
+            "--",
+            "-three"
+    ])
     test.Equal(out.invocation.arguments["FIRST"], "one")
     test.Equal(Len(out.invocation.arguments["REST"]), 2)
     test.Equal(out.invocation.arguments["REST"][0], "two")
@@ -190,12 +253,23 @@ test "fixed slots and trailing rest keep order and isolate empty rest" {
 }
 
 test "token errors precede surplus arguments and missing inputs" {
-    let slot = krate.Positional { name: "FILE", summary: "", required: true, rest: false }
+    let slot = krate.Positional {
+        name: "FILE",
+        summary: "",
+        required: true,
+        rest: false
+    }
     let app = standalone([krate.IntFlag("limit", "l", "").Required()], [slot])
     let unknown = krate.Parse(app, ["first", "extra", "--typo"])
     test.Equal(unknown.code, "unknown_flag")
     test.Equal(unknown.index, 2)
-    let badInteger = krate.Parse(app, ["first", "extra", "--limit", "nope", "--help"])
+    let badInteger = krate.Parse(app, [
+            "first",
+            "extra",
+            "--limit",
+            "nope",
+            "--help"
+    ])
     test.Equal(badInteger.code, "invalid_integer")
     test.Equal(badInteger.index, 3)
     let excess = krate.Parse(app, ["first", "--help", "extra"])
@@ -209,7 +283,12 @@ test "token errors precede surplus arguments and missing inputs" {
 }
 
 test "unexpected argument reports its original index after flags" {
-    let slot = krate.Positional { name: "FILE", summary: "", required: true, rest: false }
+    let slot = krate.Positional {
+        name: "FILE",
+        summary: "",
+        required: true,
+        rest: false
+    }
     let app = standalone([krate.SwitchFlag("verbose", "v", "")], [slot])
     let out = krate.Parse(app, ["one", "-v", "--", "-two"])
     test.Equal(out.code, "unexpected_argument")
