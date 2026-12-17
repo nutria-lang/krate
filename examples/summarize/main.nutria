@@ -9,7 +9,12 @@ fun Main() {
     let summary = krate.Single(krate.Command {
             name: "summarize", summary: "Show what would be summarized.",
             flags: [krate.IntFlag("limit", "l", "Maximum lines.").WithDefault(10)],
-            positions: [krate.Positional { name: "FILE", summary: "Input filename.", required: false, rest: false }]
+            positions: [krate.Positional {
+                    name: "FILE",
+                    summary: "Input filename.",
+                    required: false,
+                    rest: false
+            }]
     })
     let out = krate.Parse(summary, cli.Args())
     match out.kind {
