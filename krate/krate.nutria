@@ -274,6 +274,11 @@ fun parseCommand(path: String, command, flags: Dict, argv: List, start: Int) {
     if firstExcess >= 0 {
         ret failure("unexpected_argument", firstExcess, "too many positional arguments")
     }
+    ret finishCommand(path, command, values, supplied, raw, help)
+}
+
+// Bind arguments and apply defaults only after the supplied tokens are valid.
+fun finishCommand(path: String, command, values: Dict, supplied: Dict, raw: List, help: Bool) {
     let (positionProblem, arguments) = positionals(command.positions, raw, help)
     if positionProblem != null {
         ret positionProblem
@@ -304,10 +309,7 @@ fun positionals(slots: List, raw: List, help: Bool) Tuple {
             // A rest-only command can return the collected list as-is.
             let rest = raw
             if i > 0 {
-                rest = []
-                for n := i..<Len(raw) {
-                    list.Append(rest, raw[n])
-                }
+                rest = list.Slice(raw, i, Len(raw))
             }
             if slot.required && Len(rest) == 0 && !help {
                 ret (failure("missing_argument", -1, "required argument: " + slot.name), {})

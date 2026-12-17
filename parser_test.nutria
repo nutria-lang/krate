@@ -189,6 +189,25 @@ test "fixed slots and trailing rest keep order and isolate empty rest" {
     test.Equal(Len(krate.Parse(app, ["one"]).invocation.arguments["REST"]), 0)
 }
 
+test "token errors precede surplus arguments and missing inputs" {
+    let slot = krate.Positional { name: "FILE", summary: "", required: true, rest: false }
+    let app = standalone([krate.IntFlag("limit", "l", "").Required()], [slot])
+    let unknown = krate.Parse(app, ["first", "extra", "--typo"])
+    test.Equal(unknown.code, "unknown_flag")
+    test.Equal(unknown.index, 2)
+    let badInteger = krate.Parse(app, ["first", "extra", "--limit", "nope", "--help"])
+    test.Equal(badInteger.code, "invalid_integer")
+    test.Equal(badInteger.index, 3)
+    let excess = krate.Parse(app, ["first", "--help", "extra"])
+    test.Equal(excess.code, "unexpected_argument")
+    test.Equal(excess.index, 2)
+    let missing = krate.Parse(app, [])
+    test.Equal(missing.code, "missing_argument")
+    test.Equal(missing.index, -1)
+    test.Equal(krate.Parse(app, ["first"]).code, "missing_flag")
+    test.Equal(krate.Parse(app, ["--help"]).kind == krate.OutcomeKind.Help, true)
+}
+
 test "unexpected argument reports its original index after flags" {
     let slot = krate.Positional { name: "FILE", summary: "", required: true, rest: false }
     let app = standalone([krate.SwitchFlag("verbose", "v", "")], [slot])
