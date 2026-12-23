@@ -12,8 +12,9 @@ error. It never reads configuration, writes output, exits, or invokes a handler.
 
 ## Try it
 
-Requires [Nutria v0.35.0](https://github.com/nutria-lang/nutriac/releases/tag/v0.35.0)
-or later (the flag helpers use record updates).
+Requires [Nutria v0.49.0](https://github.com/nutria-lang/nutriac/releases/tag/v0.49.0)
+or later for the canonical `record`, `return`, and `fun Type::Method` syntax.
+CI checks and formatting use [Nutria v0.50.0](https://github.com/nutria-lang/nutriac/releases/tag/v0.50.0).
 From this checkout:
 
 ~~~sh

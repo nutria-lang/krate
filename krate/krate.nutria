@@ -11,7 +11,7 @@ import (
 enum FlagKind { StringValue, IntValue, Switch }
 enum OutcomeKind { Parsed, Help, UsageError }
 
-rec Flag {
+record Flag {
     name: String,
     short: String,
     summary: String,
@@ -19,31 +19,31 @@ rec Flag {
     required: Bool,
     fallback
 }
-rec Positional {
+record Positional {
     name: String,
     summary: String,
     required: Bool,
     rest: Bool
 }
-rec Command {
+record Command {
     name: String,
     summary: String,
     flags: List,
     positions: List
 }
-rec App {
+record App {
     name: String,
     summary: String,
     root,
     commands: List
 }
-rec Invocation {
+record Invocation {
     command: String,
     values: Dict,
     supplied: Dict,
     arguments: Dict
 }
-rec Outcome {
+record Outcome {
     kind: OutcomeKind,
     invocation,
     help: String,
@@ -53,7 +53,7 @@ rec Outcome {
 }
 
 fun Single(root) {
-    ret App {
+    return App {
         name: root.name,
         summary: root.summary,
         root: root,
@@ -62,7 +62,7 @@ fun Single(root) {
 }
 
 fun Group(name: String, summary: String, commands: List) {
-    ret App {
+    return App {
         name: name,
         summary: summary,
         root: null,
@@ -71,7 +71,7 @@ fun Group(name: String, summary: String, commands: List) {
 }
 
 fun StringFlag(name: String, short: String, summary: String) {
-    ret Flag {
+    return Flag {
         name: name,
         short: short,
         summary: summary,
@@ -82,7 +82,7 @@ fun StringFlag(name: String, short: String, summary: String) {
 }
 
 fun IntFlag(name: String, short: String, summary: String) {
-    ret Flag {
+    return Flag {
         name: name,
         short: short,
         summary: summary,
@@ -93,7 +93,7 @@ fun IntFlag(name: String, short: String, summary: String) {
 }
 
 fun SwitchFlag(name: String, short: String, summary: String) {
-    ret Flag {
+    return Flag {
         name: name,
         short: short,
         summary: summary,
@@ -103,16 +103,16 @@ fun SwitchFlag(name: String, short: String, summary: String) {
     }
 }
 
-Flag::WithDefault(self, value) {
-    ret Flag { ...self, fallback: value }
+fun Flag::WithDefault(self, value) {
+    return Flag { ...self, fallback: value }
 }
 
-Flag::Required(self) {
-    ret Flag { ...self, required: true }
+fun Flag::Required(self) {
+    return Flag { ...self, required: true }
 }
 
 fun failure(code: String, index: Int, message: String) {
-    ret Outcome {
+    return Outcome {
         kind: OutcomeKind.UsageError,
         invocation: null,
         help: "",
@@ -123,7 +123,7 @@ fun failure(code: String, index: Int, message: String) {
 }
 
 fun helpOutcome(help: String) {
-    ret Outcome {
+    return Outcome {
         kind: OutcomeKind.Help,
         invocation: null,
         help: help,
@@ -134,7 +134,7 @@ fun helpOutcome(help: String) {
 }
 
 fun parsed(invocation) {
-    ret Outcome {
+    return Outcome {
         kind: OutcomeKind.Parsed,
         invocation: invocation,
         help: "",
@@ -146,51 +146,51 @@ fun parsed(invocation) {
 
 fun validName(name: String) Bool {
     if Len(name) == 0 || Len(name) > 48 {
-        ret false
+        return false
     }
     let first = true
     for ch := name {
         let letter = ch >= "a" && ch <= "z"
         if !letter && (first || (ch != "-" && (ch < "0" || ch > "9"))) {
-            ret false
+            return false
         }
         first = false
     }
-    ret true
+    return true
 }
 
 fun validDefault(flag) Bool {
     let v = flag.fallback
     if v == null {
-        ret true
+        return true
     }
     match v {
-        case String(_) { ret flag.kind == FlagKind.StringValue }
-        case Int(_) { ret flag.kind == FlagKind.IntValue }
-        case Bool(_) { ret flag.kind == FlagKind.Switch }
-        else { ret false }
+        case String(_) { return flag.kind == FlagKind.StringValue }
+        case Int(_) { return flag.kind == FlagKind.IntValue }
+        case Bool(_) { return flag.kind == FlagKind.Switch }
+        else { return false }
     }
 }
 
 // Compile the command's spellings into one lookup, not a scan of flags per token.
 fun prepare(command) Tuple {
     if !validName(command.name) || Len(command.flags) > 48 || Len(command.positions) > 32 {
-        ret ("invalid command name or too many flags or positional slots", {})
+        return ("invalid command name or too many flags or positional slots", {})
     }
     let names = {}
     for flag := command.flags {
         if !validName(flag.name) || flag.name == "help" || flag.short == "h" ||
         (flag.short != "" && (Len(flag.short) != 1 || !validName(flag.short))) {
-            ret ("invalid or reserved flag name: " + flag.name, {})
+            return ("invalid or reserved flag name: " + flag.name, {})
         }
         let longName = "--" + flag.name
         let shortName = "-" + flag.short
         if dict.Get(names, longName, null) != null ||
         (flag.short != "" && dict.Get(names, shortName, null) != null) {
-            ret ("duplicate flag spelling for " + longName, {})
+            return ("duplicate flag spelling for " + longName, {})
         }
         if !validDefault(flag) || (flag.required && flag.fallback != null) {
-            ret ("invalid default for " + longName, {})
+            return ("invalid default for " + longName, {})
         }
         names[longName] = flag
         if flag.short != "" {
@@ -202,69 +202,69 @@ fun prepare(command) Tuple {
     let optionalSeen = false
     for i, slot := command.positions {
         if slot.name == "" || dict.Get(positions, slot.name, false) {
-            ret ("empty or duplicate positional name: " + slot.name, {})
+            return ("empty or duplicate positional name: " + slot.name, {})
         }
         if (slot.required && optionalSeen) || (slot.rest && i != Len(command.positions) - 1) {
-            ret ("required slots must precede optional slots; rest must be last", {})
+            return ("required slots must precede optional slots; rest must be last", {})
         }
         positions[slot.name] = true
         optionalSeen = optionalSeen || !slot.required
     }
-    ret ("", names)
+    return ("", names)
 }
 
 fun Parse(app, argv: List) {
     if !validName(app.name) {
-        ret failure("invalid_spec", -1, "invalid application name")
+        return failure("invalid_spec", -1, "invalid application name")
     }
     if Len(argv) > 1024 {
-        ret failure("invalid_input", -1, "more than 1,024 arguments")
+        return failure("invalid_input", -1, "more than 1,024 arguments")
     }
     if app.root != null {
         if Len(app.commands) != 0 || app.root.name != app.name {
-            ret failure("invalid_spec", -1, "a standalone app must have one matching root and no subcommands")
+            return failure("invalid_spec", -1, "a standalone app must have one matching root and no subcommands")
         }
         let (problem, flags) = prepare(app.root)
         if problem != "" {
-            ret failure("invalid_spec", -1, problem)
+            return failure("invalid_spec", -1, problem)
         }
-        ret parseCommand(app.name, app.root, flags, argv, 0)
+        return parseCommand(app.name, app.root, flags, argv, 0)
     }
 
     if Len(app.commands) == 0 || Len(app.commands) > 32 {
-        ret failure("invalid_spec", -1, "a command group needs 1 through 32 commands")
+        return failure("invalid_spec", -1, "a command group needs 1 through 32 commands")
     }
     let commands = {}
     for command := app.commands {
         if !validName(command.name) || dict.Get(commands, command.name, null) != null {
-            ret failure("invalid_spec", -1, "invalid or duplicate command name: " + command.name)
+            return failure("invalid_spec", -1, "invalid or duplicate command name: " + command.name)
         }
         commands[command.name] = command
     }
 
     if Len(argv) == 0 {
-        ret failure("missing_command", -1, "choose a command (see --help)")
+        return failure("missing_command", -1, "choose a command (see --help)")
     }
     let name = argv[0]
     if name == "--help" || name == "-h" {
         if Len(argv) > 1 {
-            ret failure("unexpected_argument", 1, "root help takes no additional arguments")
+            return failure("unexpected_argument", 1, "root help takes no additional arguments")
         }
-        ret helpOutcome(groupHelp(app))
+        return helpOutcome(groupHelp(app))
     }
     let command = dict.Get(commands, name, null)
     if command == null {
-        ret failure("unknown_command", 0, "unknown command: " + name)
+        return failure("unknown_command", 0, "unknown command: " + name)
     }
     let (problem, flags) = prepare(command)
     if problem != "" {
-        ret failure("invalid_spec", -1, problem)
+        return failure("invalid_spec", -1, problem)
     }
-    ret parseCommand(app.name + " " + command.name, command, flags, argv, 1)
+    return parseCommand(app.name + " " + command.name, command, flags, argv, 1)
 }
 
 fun flagLike(value: String) Bool {
-    ret value != "-" && text.HasPrefix(value, "-")
+    return value != "-" && text.HasPrefix(value, "-")
 }
 
 fun parseCommand(path: String, command, flags: Dict, argv: List, start: Int) {
@@ -301,7 +301,7 @@ fun parseCommand(path: String, command, flags: Dict, argv: List, start: Int) {
         }
         if arg == "--help" || arg == "-h" {
             if help {
-                ret failure("duplicate_flag", at, "help flag repeated")
+                return failure("duplicate_flag", at, "help flag repeated")
             }
             help = true
             continue
@@ -321,16 +321,16 @@ fun parseCommand(path: String, command, flags: Dict, argv: List, start: Int) {
         }
         let flag = dict.Get(flags, spelling, null)
         if flag == null {
-            ret failure("unknown_flag", at, "unknown flag: " + spelling)
+            return failure("unknown_flag", at, "unknown flag: " + spelling)
         }
         if dict.Get(supplied, flag.name, false) {
-            ret failure("duplicate_flag", at, "flag repeated: --" + flag.name)
+            return failure("duplicate_flag", at, "flag repeated: --" + flag.name)
         }
         supplied[flag.name] = true
 
         if flag.kind == FlagKind.Switch {
             if attached {
-                ret failure("unexpected_value", at, "switch takes no value: " + spelling)
+                return failure("unexpected_value", at, "switch takes no value: " + spelling)
             }
             values[flag.name] = true
             continue
@@ -338,7 +338,7 @@ fun parseCommand(path: String, command, flags: Dict, argv: List, start: Int) {
         let valueAt = at
         if !attached {
             if i == Len(argv) || argv[i] == "--" {
-                ret failure("missing_value", at, "flag needs a value: " + spelling)
+                return failure("missing_value", at, "flag needs a value: " + spelling)
             }
             value = argv[i]
             if flagLike(value) && !(
@@ -347,7 +347,7 @@ fun parseCommand(path: String, command, flags: Dict, argv: List, start: Int) {
                 value[1] >= "0" &&
                 value[1] <= "9"
             ) {
-                ret failure("missing_value", at, "flag needs a value: " + spelling)
+                return failure("missing_value", at, "flag needs a value: " + spelling)
             }
             valueAt = i
             i += 1
@@ -357,30 +357,30 @@ fun parseCommand(path: String, command, flags: Dict, argv: List, start: Int) {
         } else {
             match strconv.TryParseInt(value) {
                 ok(number) { values[flag.name] = number }
-                err(code, _) { ret failure(code, valueAt, "expected a decimal Int for " + spelling) }
+                err(code, _) { return failure(code, valueAt, "expected a decimal Int for " + spelling) }
             }
         }
     }
 
     if firstExcess >= 0 {
-        ret failure("unexpected_argument", firstExcess, "too many positional arguments")
+        return failure("unexpected_argument", firstExcess, "too many positional arguments")
     }
-    ret finishCommand(path, command, values, supplied, raw, help)
+    return finishCommand(path, command, values, supplied, raw, help)
 }
 
 // Bind arguments and apply defaults only after the supplied tokens are valid.
 fun finishCommand(path: String, command, values: Dict, supplied: Dict, raw: List, help: Bool) {
     let (positionProblem, arguments) = positionals(command.positions, raw, help)
     if positionProblem != null {
-        ret positionProblem
+        return positionProblem
     }
     if help {
-        ret helpOutcome(commandHelp(path, command))
+        return helpOutcome(commandHelp(path, command))
     }
     for flag := command.flags {
         if !dict.Get(supplied, flag.name, false) {
             if flag.required {
-                ret failure("missing_flag", -1, "required flag: --" + flag.name)
+                return failure("missing_flag", -1, "required flag: --" + flag.name)
             }
             if flag.kind == FlagKind.Switch && flag.fallback == null {
                 values[flag.name] = false
@@ -389,7 +389,7 @@ fun finishCommand(path: String, command, values: Dict, supplied: Dict, raw: List
             }
         }
     }
-    ret parsed(Invocation {
+    return parsed(Invocation {
             command: command.name,
             values: values,
             supplied: supplied,
@@ -408,7 +408,7 @@ fun positionals(slots: List, raw: List, help: Bool) Tuple {
                 rest = list.Slice(raw, i, Len(raw))
             }
             if slot.required && Len(rest) == 0 && !help {
-                ret (failure("missing_argument", -1, "required argument: " + slot.name), {})
+                return (failure("missing_argument", -1, "required argument: " + slot.name), {})
             }
             values[slot.name] = rest
             i = Len(raw)
@@ -420,11 +420,11 @@ fun positionals(slots: List, raw: List, help: Bool) Tuple {
             continue
         }
         if slot.required && !help {
-            ret (failure("missing_argument", -1, "required argument: " + slot.name), {})
+            return (failure("missing_argument", -1, "required argument: " + slot.name), {})
         }
         values[slot.name] = null
     }
-    ret (null, values)
+    return (null, values)
 }
 
 fun groupHelp(app) String {
@@ -441,7 +441,7 @@ fun groupHelp(app) String {
     list.Append(lines, "")
     list.Append(lines, "Flags:")
     list.Append(lines, "  -h, --help  Show help")
-    ret text.Join(lines, "\n")
+    return text.Join(lines, "\n")
 }
 
 fun commandHelp(path: String, command) String {
@@ -493,5 +493,5 @@ fun commandHelp(path: String, command) String {
         }
         list.Append(lines, "  " + label + "  " + detail)
     }
-    ret text.Join(lines, "\n")
+    return text.Join(lines, "\n")
 }
