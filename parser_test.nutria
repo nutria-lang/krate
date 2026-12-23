@@ -144,7 +144,7 @@ test "required positional and rest validation" {
 }
 
 fun standalone(flags: List, positions: List) {
-    ret krate.Single(krate.Command {
+    return krate.Single(krate.Command {
             name: "standalone",
             summary: "test",
             flags: flags,

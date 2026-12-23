@@ -16,15 +16,15 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
-      - name: Install verified Nutria v0.36.0
+      - name: Install verified Nutria v0.50.0
         shell: bash
         run: |
-          archive=nutria-v0.36.0-linux-amd64.tar.gz
+          archive=nutria-v0.50.0-linux-amd64.tar.gz
           cd "$RUNNER_TEMP"
           curl --fail --silent --show-error --location --retry 3 \
-            "https://github.com/nutria-lang/nutriac/releases/download/v0.36.0/$archive" \
+            "https://github.com/nutria-lang/nutriac/releases/download/v0.50.0/$archive" \
             --output "$archive"
-          printf '%s  %s\n' 'f4cbf3998325f9a466d79b75d55225b4dc1b5f032a188213ecb1ecd7bf0f1abb' "$archive" \
+          printf '%s  %s\n' '400e274f0a2534115963bce8507e0b3136773f3b061df30af475acd52d919e01' "$archive" \
             | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/krate-bin"
           tar -xzf "$archive" -C "$RUNNER_TEMP/krate-bin" nutria

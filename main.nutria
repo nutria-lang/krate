@@ -31,7 +31,7 @@ fun Audit() {
                 rest: false
         }]
     }
-    ret krate.Group("audit", "A CLI example; it does not read or scan the files.", [scan, explain])
+    return krate.Group("audit", "A CLI example; it does not read or scan the files.", [scan, explain])
 }
 
 fun Main() {
